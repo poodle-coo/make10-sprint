@@ -77,7 +77,7 @@
       color: var(--accent);
     }
 
-    /* 現在の合計表示エリア */
+    /* 現在の目標・合計表示エリア */
     .status-bar {
       background: var(--panel);
       border-radius: 14px;
@@ -91,15 +91,30 @@
     .target-info {
       font-size: 14px;
       color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .target-info strong {
-      color: #fff;
-      font-size: 18px;
+    .target-num {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--tile-active);
+      border: 1px solid var(--tile-active);
+      font-size: 22px;
+      font-weight: 900;
+      padding: 2px 12px;
+      border-radius: 10px;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.15s;
+    }
+
+    .target-num.pop {
+      transform: scale(1.18);
     }
 
     .current-sum {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       transition: color 0.15s;
@@ -186,7 +201,7 @@
       cursor: pointer;
       background: var(--panel);
       color: var(--tile-text);
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, transform 0.1s;
     }
 
     .btn:active {
@@ -230,7 +245,7 @@
       background: var(--panel);
       width: 100%;
       max-width: 360px;
-      padding: 28px 22px;
+      padding: 26px 20px;
       border-radius: 20px;
       text-align: center;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
@@ -242,7 +257,7 @@
 
     .modal h1 {
       margin: 0 0 8px;
-      font-size: 26px;
+      font-size: 25px;
       color: var(--tile-active);
     }
 
@@ -259,9 +274,61 @@
 
     .modal p {
       color: var(--text-sub);
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 0 0 16px;
+    }
+
+    /* モード選択ボタン */
+    .mode-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      background: var(--bg);
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 12px 8px;
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mode-btn .mode-title {
       font-size: 14px;
-      line-height: 1.6;
-      margin: 0 0 20px;
+      font-weight: 800;
+    }
+
+    .mode-btn .mode-desc {
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .mode-btn.active {
+      border-color: var(--tile-active);
+      background: rgba(56, 189, 248, 0.12);
+      color: #fff;
+    }
+
+    .mode-btn.active .mode-title {
+      color: var(--tile-active);
+    }
+
+    .best-banner {
+      background: var(--bg);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 16px;
     }
 
     .result-grid {
@@ -307,7 +374,7 @@
     </div>
 
     <div class="status-bar">
-      <div class="target-info">目標: <strong>10</strong> を作れ！</div>
+      <div class="target-info">目標: <span class="target-num" id="target-display">10</span></div>
       <div class="current-sum" id="current-sum">合計: 0</div>
     </div>
 
@@ -323,20 +390,34 @@
   <div class="overlay" id="overlay">
     <!-- スタート画面 -->
     <div class="modal" id="start-modal">
-      <div class="badge">TITLE / ルール説明</div>
+      <div class="badge">TITLE / モード選択</div>
       <h1>MAKE 10 SPRINT</h1>
       <p>
         数字を2つ以上タップして<br />
-        合計を<strong>「10」</strong>にしよう！<br />
-        連続成功でコンボボーナス！
+        目標の合計を作ろう！
       </p>
-      <p style="font-size: 12px; color: #38bdf8;">自己ベスト: <span id="best-score-start">0</span> 点</p>
+
+      <div class="mode-selector">
+        <button type="button" class="mode-btn active" id="mode-fixed-btn">
+          <span class="mode-title">10 固定</span>
+          <span class="mode-desc">常に合計10を作る</span>
+        </button>
+        <button type="button" class="mode-btn" id="mode-random-btn">
+          <span class="mode-title">10〜15 ランダム</span>
+          <span class="mode-desc">毎回目標が変わる</span>
+        </button>
+      </div>
+
+      <div class="best-banner">
+        自己ベスト（<span id="best-mode-label">10 固定</span>）: <span id="best-score-start">0</span> 点
+      </div>
+
       <button class="btn btn-primary" style="width: 100%; font-size: 18px;" id="start-btn">ゲームスタート</button>
     </div>
 
     <!-- リザルト画面 -->
     <div class="modal hidden" id="result-modal">
-      <div class="badge">RESULT / 成績発表</div>
+      <div class="badge" id="result-mode-badge">MODE: 10 固定</div>
       <h1>TIME UP!</h1>
       <div class="result-grid">
         <div class="result-item">
@@ -357,7 +438,7 @@
         </div>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-primary" style="width: 100%; font-size: 18px;" id="retry-btn">リトライ（再挑戦）</button>
+        <button class="btn btn-primary" style="width: 100%; font-size: 17px;" id="retry-btn">同じモードでリトライ</button>
         <button class="btn btn-secondary" style="width: 100%; font-size: 14px;" id="home-btn">スタート画面へ戻る</button>
       </div>
     </div>
@@ -365,9 +446,10 @@
 
   <script>
     const GAME_DURATION = 45.0;
-    const TARGET = 10;
     const GRID_SIZE = 9;
 
+    let gameMode = "fixed"; // "fixed" (10固定) | "random" (10〜15ランダム)
+    let currentTarget = 10;
     let board = [];
     let selectedIndices = [];
     let score = 0;
@@ -378,49 +460,79 @@
     let isPlaying = false;
     let lastClearTime = 0;
     let clearDurations = [];
-    let bestScore = Number(localStorage.getItem("make10_best") || 0);
+
+    let bestScores = {
+      fixed: Number(localStorage.getItem("make10_best_fixed") || localStorage.getItem("make10_best") || 0),
+      random: Number(localStorage.getItem("make10_best_random") || 0)
+    };
 
     const gridEl = document.getElementById("grid");
     const timerEl = document.getElementById("timer");
     const scoreEl = document.getElementById("score");
     const comboEl = document.getElementById("combo");
+    const targetDisplayEl = document.getElementById("target-display");
     const currentSumEl = document.getElementById("current-sum");
     const overlayEl = document.getElementById("overlay");
     const startModalEl = document.getElementById("start-modal");
     const resultModalEl = document.getElementById("result-modal");
+    const modeFixedBtn = document.getElementById("mode-fixed-btn");
+    const modeRandomBtn = document.getElementById("mode-random-btn");
 
-    function updateBestScoreLabels() {
-      document.getElementById("best-score-start").textContent = bestScore;
-      document.getElementById("res-best").textContent = bestScore;
+    function getModeName(mode) {
+      return mode === "fixed" ? "10 固定" : "10〜15 ランダム";
     }
 
-    updateBestScoreLabels();
+    function updateModeUI() {
+      modeFixedBtn.classList.toggle("active", gameMode === "fixed");
+      modeRandomBtn.classList.toggle("active", gameMode === "random");
+      document.getElementById("best-mode-label").textContent = getModeName(gameMode);
+      document.getElementById("best-score-start").textContent = bestScores[gameMode];
+    }
 
-    // 盤面に必ず合計10になる組み合わせが存在するかチェック
-    function hasValidCombination(nums) {
+    updateModeUI();
+
+    function pickNextTarget() {
+      if (gameMode === "fixed") {
+        currentTarget = 10;
+      } else {
+        // 10〜15のランダム（前回と同じ数字が連続しにくいように調整）
+        let next;
+        do {
+          next = Math.floor(Math.random() * 6) + 10; // 10..15
+        } while (next === currentTarget && Math.random() < 0.7);
+        currentTarget = next;
+      }
+      targetDisplayEl.textContent = currentTarget;
+      targetDisplayEl.classList.remove("pop");
+      void targetDisplayEl.offsetWidth; // リフローでアニメーション再発火
+      targetDisplayEl.classList.add("pop");
+    }
+
+    // 盤面に必ず現在の目標値になる組み合わせが存在するかチェック
+    function hasValidCombination(nums, target) {
       const n = nums.length;
       function dfs(idx, sum, count) {
-        if (sum === TARGET && count >= 2) return true;
-        if (sum >= TARGET || idx >= n) return false;
+        if (sum === target && count >= 2) return true;
+        if (sum >= target || idx >= n) return false;
         return dfs(idx + 1, sum + nums[idx], count + 1) || dfs(idx + 1, sum, count);
       }
       return dfs(0, 0, 0);
     }
 
     function randomDigit() {
-      const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5];
+      const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6];
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
-    function generateValidBoard() {
+    function generateValidBoard(target) {
       let candidate;
       do {
         candidate = Array.from({ length: GRID_SIZE }, randomDigit);
-      } while (!hasValidCombination(candidate));
+      } while (!hasValidCombination(candidate, target));
       return candidate;
     }
 
-    function refillSelectedTiles() {
+    function refillSelectedTiles(target) {
       let attempts = 0;
       do {
         selectedIndices.forEach(idx => {
@@ -428,10 +540,10 @@
         });
         attempts++;
         if (attempts > 30) {
-          board = generateValidBoard();
+          board = generateValidBoard(target);
           break;
         }
-      } while (!hasValidCombination(board));
+      } while (!hasValidCombination(board, target));
     }
 
     function renderGrid() {
@@ -456,9 +568,9 @@
       const sum = selectedIndices.reduce((acc, idx) => acc + board[idx], 0);
       currentSumEl.textContent = `合計: ${sum}`;
       currentSumEl.className = "current-sum";
-      if (sum > TARGET) {
+      if (sum > currentTarget) {
         currentSumEl.classList.add("over");
-      } else if (sum === TARGET && selectedIndices.length >= 2) {
+      } else if (sum === currentTarget && selectedIndices.length >= 2) {
         currentSumEl.classList.add("match");
       }
     }
@@ -476,7 +588,7 @@
       selectedIndices.push(idx);
       const sum = selectedIndices.reduce((acc, i) => acc + board[i], 0);
 
-      if (sum === TARGET && selectedIndices.length >= 2) {
+      if (sum === currentTarget && selectedIndices.length >= 2) {
         const now = performance.now();
         clearDurations.push((now - lastClearTime) / 1000);
         lastClearTime = now;
@@ -495,12 +607,13 @@
         updateSumDisplay();
 
         setTimeout(() => {
-          refillSelectedTiles();
+          pickNextTarget();
+          refillSelectedTiles(currentTarget);
           selectedIndices = [];
           renderGrid();
         }, 120);
 
-      } else if (sum > TARGET) {
+      } else if (sum > currentTarget) {
         combo = 0;
         comboEl.textContent = combo;
         const tiles = gridEl.querySelectorAll(".tile");
@@ -517,7 +630,8 @@
     }
 
     function startGame() {
-      board = generateValidBoard();
+      pickNextTarget();
+      board = generateValidBoard(currentTarget);
       selectedIndices = [];
       score = 0;
       combo = 0;
@@ -549,17 +663,19 @@
       isPlaying = false;
       clearInterval(timerInterval);
 
-      if (score > bestScore) {
-        bestScore = score;
-        localStorage.setItem("make10_best", bestScore);
+      if (score > bestScores[gameMode]) {
+        bestScores[gameMode] = score;
+        localStorage.setItem(`make10_best_${gameMode}`, score);
       }
-      updateBestScoreLabels();
+      updateModeUI();
 
       const avgSpeed = clearDurations.length > 0
         ? (clearDurations.reduce((a, b) => a + b, 0) / clearDurations.length).toFixed(2) + " 秒"
         : "- 秒";
 
+      document.getElementById("result-mode-badge").textContent = `MODE: ${getModeName(gameMode)}`;
       document.getElementById("res-score").textContent = score;
+      document.getElementById("res-best").textContent = bestScores[gameMode];
       document.getElementById("res-clears").textContent = `${clearCount} 回`;
       document.getElementById("res-speed").textContent = avgSpeed;
 
@@ -571,11 +687,21 @@
     function showStartScreen() {
       isPlaying = false;
       clearInterval(timerInterval);
-      updateBestScoreLabels();
+      updateModeUI();
       resultModalEl.classList.add("hidden");
       startModalEl.classList.remove("hidden");
       overlayEl.classList.remove("hidden");
     }
+
+    modeFixedBtn.addEventListener("click", () => {
+      gameMode = "fixed";
+      updateModeUI();
+    });
+
+    modeRandomBtn.addEventListener("click", () => {
+      gameMode = "random";
+      updateModeUI();
+    });
 
     document.getElementById("start-btn").addEventListener("click", startGame);
     document.getElementById("retry-btn").addEventListener("click", startGame);
@@ -593,7 +719,7 @@
       combo = 0;
       comboEl.textContent = combo;
       selectedIndices = [];
-      board = generateValidBoard();
+      board = generateValidBoard(currentTarget);
       renderGrid();
     });
   </script>
