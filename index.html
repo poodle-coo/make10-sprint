@@ -361,7 +361,7 @@
     <div class="header">
       <div class="stat-box">
         <div class="stat-label">TIME</div>
-        <div class="stat-value" id="timer">45.0</div>
+        <div class="stat-value" id="timer">40.0</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">SCORE</div>
@@ -393,18 +393,18 @@
       <div class="badge">TITLE / モード選択</div>
       <h1>MAKE 10 SPRINT</h1>
       <p>
-        数字を2つ以上タップして<br />
-        目標の合計を作ろう！
+        数字を3つ以上中心にタップして<br />
+        目標の合計を作ろう！（目安：約15回クリア）
       </p>
 
       <div class="mode-selector">
-        <button type="button" class="mode-btn active" id="mode-fixed-btn">
+        <button type="button" class="mode-btn active" id="mode-ten-btn">
           <span class="mode-title">10 固定</span>
-          <span class="mode-desc">常に合計10を作る</span>
+          <span class="mode-desc">ずっと合計10を作る</span>
         </button>
-        <button type="button" class="mode-btn" id="mode-random-btn">
-          <span class="mode-title">10〜15 ランダム</span>
-          <span class="mode-desc">毎回目標が変わる</span>
+        <button type="button" class="mode-btn" id="mode-fixed-range-btn">
+          <span class="mode-title">固定モード</span>
+          <span class="mode-desc">10〜15から固定決定</span>
         </button>
       </div>
 
@@ -445,10 +445,11 @@
   </div>
 
   <script>
-    const GAME_DURATION = 45.0;
+    const GAME_DURATION = 40.0;
     const GRID_SIZE = 9;
+    const MIN_TAPS_TO_CLEAR = 3; // なるべく3タップ以上で成立させる
 
-    let gameMode = "fixed"; // "fixed" (10固定) | "random" (10〜15ランダム)
+    let gameMode = "ten"; // "ten" (10固定) | "fixed10to15" (10〜15のどれか1つに固定)
     let currentTarget = 10;
     let board = [];
     let selectedIndices = [];
@@ -462,8 +463,8 @@
     let clearDurations = [];
 
     let bestScores = {
-      fixed: Number(localStorage.getItem("make10_best_fixed") || localStorage.getItem("make10_best") || 0),
-      random: Number(localStorage.getItem("make10_best_random") || 0)
+      ten: Number(localStorage.getItem("make10_best_ten") || localStorage.getItem("make10_best_fixed") || localStorage.getItem("make10_best") || 0),
+      fixed10to15: Number(localStorage.getItem("make10_best_fixed10to15") || localStorage.getItem("make10_best_random") || 0)
     };
 
     const gridEl = document.getElementById("grid");
@@ -475,44 +476,44 @@
     const overlayEl = document.getElementById("overlay");
     const startModalEl = document.getElementById("start-modal");
     const resultModalEl = document.getElementById("result-modal");
-    const modeFixedBtn = document.getElementById("mode-fixed-btn");
-    const modeRandomBtn = document.getElementById("mode-random-btn");
+    const modeTenBtn = document.getElementById("mode-ten-btn");
+    const modeFixedRangeBtn = document.getElementById("mode-fixed-range-btn");
 
-    function getModeName(mode) {
-      return mode === "fixed" ? "10 固定" : "10〜15 ランダム";
+    function getModeLabel(mode, target = currentTarget) {
+      if (mode === "ten") return "10 固定";
+      return isPlaying || resultModalEl && !resultModalEl.classList.contains("hidden")
+        ? `固定モード（${target}固定）`
+        : "固定モード（10〜15）";
     }
 
     function updateModeUI() {
-      modeFixedBtn.classList.toggle("active", gameMode === "fixed");
-      modeRandomBtn.classList.toggle("active", gameMode === "random");
-      document.getElementById("best-mode-label").textContent = getModeName(gameMode);
+      modeTenBtn.classList.toggle("active", gameMode === "ten");
+      modeFixedRangeBtn.classList.toggle("active", gameMode === "fixed10to15");
+      document.getElementById("best-mode-label").textContent =
+        gameMode === "ten" ? "10 固定" : "固定モード（10〜15）";
       document.getElementById("best-score-start").textContent = bestScores[gameMode];
     }
 
     updateModeUI();
 
-    function pickNextTarget() {
-      if (gameMode === "fixed") {
+    function decideFixedTarget() {
+      if (gameMode === "ten") {
         currentTarget = 10;
       } else {
-        // 10〜15のランダム（前回と同じ数字が連続しにくいように調整）
-        let next;
-        do {
-          next = Math.floor(Math.random() * 6) + 10; // 10..15
-        } while (next === currentTarget && Math.random() < 0.7);
-        currentTarget = next;
+        // 10〜15のどれか1つをゲーム開始時に固定決定
+        currentTarget = Math.floor(Math.random() * 6) + 10;
       }
       targetDisplayEl.textContent = currentTarget;
       targetDisplayEl.classList.remove("pop");
-      void targetDisplayEl.offsetWidth; // リフローでアニメーション再発火
+      void targetDisplayEl.offsetWidth;
       targetDisplayEl.classList.add("pop");
     }
 
-    // 盤面に必ず現在の目標値になる組み合わせが存在するかチェック
-    function hasValidCombination(nums, target) {
+    // 盤面に3タップ以上（または最低2タップ）で目標値になる組み合わせが存在するかチェック
+    function hasValidCombination(nums, target, minCount = MIN_TAPS_TO_CLEAR) {
       const n = nums.length;
       function dfs(idx, sum, count) {
-        if (sum === target && count >= 2) return true;
+        if (sum === target && count >= minCount) return true;
         if (sum >= target || idx >= n) return false;
         return dfs(idx + 1, sum + nums[idx], count + 1) || dfs(idx + 1, sum, count);
       }
@@ -520,15 +521,22 @@
     }
 
     function randomDigit() {
-      const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6];
+      // 3タップ以上で作りやすいように1〜6の比率をやや高めつつ、7〜9も混ぜる
+      const pool = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9];
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
     function generateValidBoard(target) {
       let candidate;
+      let tries = 0;
       do {
         candidate = Array.from({ length: GRID_SIZE }, randomDigit);
-      } while (!hasValidCombination(candidate, target));
+        tries++;
+        if (tries > 60) {
+          // 万が一3タップ以上の解が見つかりにくい盤面が続いた場合は2タップ以上を許容
+          return candidate;
+        }
+      } while (!hasValidCombination(candidate, target, MIN_TAPS_TO_CLEAR));
       return candidate;
     }
 
@@ -539,11 +547,11 @@
           board[idx] = randomDigit();
         });
         attempts++;
-        if (attempts > 30) {
+        if (attempts > 40) {
           board = generateValidBoard(target);
           break;
         }
-      } while (!hasValidCombination(board, target));
+      } while (!hasValidCombination(board, target, MIN_TAPS_TO_CLEAR));
     }
 
     function renderGrid() {
@@ -595,9 +603,10 @@
 
         combo++;
         clearCount++;
-        const multiBonus = (selectedIndices.length - 1) * 50;
-        const comboBonus = combo * 20;
-        score += 100 + multiBonus + comboBonus;
+        // 3タップ以上達成でボーナスを加算
+        const tapBonus = selectedIndices.length >= 3 ? (selectedIndices.length - 2) * 60 : 0;
+        const comboBonus = combo * 25;
+        score += 120 + tapBonus + comboBonus;
 
         scoreEl.textContent = score;
         comboEl.textContent = combo;
@@ -607,7 +616,7 @@
         updateSumDisplay();
 
         setTimeout(() => {
-          pickNextTarget();
+          // 目標値は固定のまま、消したマスだけ補充
           refillSelectedTiles(currentTarget);
           selectedIndices = [];
           renderGrid();
@@ -630,7 +639,7 @@
     }
 
     function startGame() {
-      pickNextTarget();
+      decideFixedTarget();
       board = generateValidBoard(currentTarget);
       selectedIndices = [];
       score = 0;
@@ -673,7 +682,8 @@
         ? (clearDurations.reduce((a, b) => a + b, 0) / clearDurations.length).toFixed(2) + " 秒"
         : "- 秒";
 
-      document.getElementById("result-mode-badge").textContent = `MODE: ${getModeName(gameMode)}`;
+      document.getElementById("result-mode-badge").textContent =
+        `MODE: ${gameMode === "ten" ? "10 固定" : `固定モード（${currentTarget}固定）`}`;
       document.getElementById("res-score").textContent = score;
       document.getElementById("res-best").textContent = bestScores[gameMode];
       document.getElementById("res-clears").textContent = `${clearCount} 回`;
@@ -693,13 +703,13 @@
       overlayEl.classList.remove("hidden");
     }
 
-    modeFixedBtn.addEventListener("click", () => {
-      gameMode = "fixed";
+    modeTenBtn.addEventListener("click", () => {
+      gameMode = "ten";
       updateModeUI();
     });
 
-    modeRandomBtn.addEventListener("click", () => {
-      gameMode = "random";
+    modeFixedRangeBtn.addEventListener("click", () => {
+      gameMode = "fixed10to15";
       updateModeUI();
     });
 
