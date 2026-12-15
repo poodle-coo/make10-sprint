@@ -113,8 +113,17 @@
       transform: scale(1.18);
     }
 
+    .rule-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #334155;
+      color: #cbd5e1;
+    }
+
     .current-sum {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       transition: color 0.15s;
@@ -126,6 +135,10 @@
 
     .current-sum.match {
       color: var(--success);
+    }
+
+    .current-sum.need-more {
+      color: var(--accent);
     }
 
     /* 3x3 グリッド */
@@ -233,7 +246,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 20px;
+      padding: 16px;
       z-index: 10;
     }
 
@@ -244,8 +257,8 @@
     .modal {
       background: var(--panel);
       width: 100%;
-      max-width: 360px;
-      padding: 26px 20px;
+      max-width: 370px;
+      padding: 22px 18px;
       border-radius: 20px;
       text-align: center;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
@@ -256,8 +269,8 @@
     }
 
     .modal h1 {
-      margin: 0 0 8px;
-      font-size: 25px;
+      margin: 0 0 6px;
+      font-size: 24px;
       color: var(--tile-active);
     }
 
@@ -269,55 +282,56 @@
       border-radius: 999px;
       background: rgba(245, 158, 11, 0.15);
       color: var(--accent);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
-    .modal p {
+    .section-label {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
       color: var(--text-sub);
-      font-size: 13px;
-      line-height: 1.5;
-      margin: 0 0 16px;
+      margin: 12px 0 6px;
+      letter-spacing: 0.04em;
     }
 
-    /* モード選択ボタン */
-    .mode-selector {
+    /* モード・ルール選択ボタン */
+    .option-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 16px;
     }
 
-    .mode-btn {
+    .opt-btn {
       background: var(--bg);
       border: 2px solid #334155;
       border-radius: 12px;
-      padding: 12px 8px;
+      padding: 10px 8px;
       color: var(--text-sub);
       cursor: pointer;
       transition: all 0.15s;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
 
-    .mode-btn .mode-title {
-      font-size: 14px;
+    .opt-btn .opt-title {
+      font-size: 13px;
       font-weight: 800;
     }
 
-    .mode-btn .mode-desc {
-      font-size: 11px;
+    .opt-btn .opt-desc {
+      font-size: 10px;
       opacity: 0.85;
     }
 
-    .mode-btn.active {
+    .opt-btn.active {
       border-color: var(--tile-active);
       background: rgba(56, 189, 248, 0.12);
       color: #fff;
     }
 
-    .mode-btn.active .mode-title {
+    .opt-btn.active .opt-title {
       color: var(--tile-active);
     }
 
@@ -325,17 +339,17 @@
       background: var(--bg);
       padding: 8px 12px;
       border-radius: 10px;
-      font-size: 13px;
+      font-size: 12px;
       color: var(--accent);
       font-weight: 700;
-      margin-bottom: 16px;
+      margin: 14px 0;
     }
 
     .result-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 20px;
+      margin: 14px 0 18px;
     }
 
     .result-item {
@@ -374,7 +388,10 @@
     </div>
 
     <div class="status-bar">
-      <div class="target-info">目標: <span class="target-num" id="target-display">10</span></div>
+      <div class="target-info">
+        目標: <span class="target-num" id="target-display">10</span>
+        <span class="rule-pill" id="rule-pill">2枚〜OK</span>
+      </div>
       <div class="current-sum" id="current-sum">合計: 0</div>
     </div>
 
@@ -390,26 +407,35 @@
   <div class="overlay" id="overlay">
     <!-- スタート画面 -->
     <div class="modal" id="start-modal">
-      <div class="badge">TITLE / モード選択</div>
+      <div class="badge">TITLE / ルール設定</div>
       <h1>MAKE 10 SPRINT</h1>
-      <p>
-        数字を3つ以上中心にタップして<br />
-        目標の合計を作ろう！（目安：約15回クリア）
-      </p>
 
-      <div class="mode-selector">
-        <button type="button" class="mode-btn active" id="mode-ten-btn">
-          <span class="mode-title">10 固定</span>
-          <span class="mode-desc">ずっと合計10を作る</span>
+      <div class="section-label">1. 目標モードを選択</div>
+      <div class="option-grid">
+        <button type="button" class="opt-btn active" id="mode-ten-btn">
+          <span class="opt-title">10 固定</span>
+          <span class="opt-desc">ずっと合計10を作る</span>
         </button>
-        <button type="button" class="mode-btn" id="mode-fixed-range-btn">
-          <span class="mode-title">固定モード</span>
-          <span class="mode-desc">11〜15から固定決定</span>
+        <button type="button" class="opt-btn" id="mode-fixed-range-btn">
+          <span class="opt-title">固定モード</span>
+          <span class="opt-desc">11〜15から固定決定</span>
+        </button>
+      </div>
+
+      <div class="section-label">2. ツータップ成立（2枚消し）</div>
+      <div class="option-grid">
+        <button type="button" class="opt-btn active" id="twotap-on-btn">
+          <span class="opt-title">有効（2枚〜OK）</span>
+          <span class="opt-desc">2枚以上の合計で成立</span>
+        </button>
+        <button type="button" class="opt-btn" id="twotap-off-btn">
+          <span class="opt-title">無効（3枚〜必須）</span>
+          <span class="opt-desc">3枚以上の組み合わせ限定</span>
         </button>
       </div>
 
       <div class="best-banner">
-        自己ベスト（<span id="best-mode-label">10 固定</span>）: <span id="best-score-start">0</span> 点
+        自己ベスト: <span id="best-score-start">0</span> 点
       </div>
 
       <button class="btn btn-primary" style="width: 100%; font-size: 18px;" id="start-btn">ゲームスタート</button>
@@ -417,7 +443,7 @@
 
     <!-- リザルト画面 -->
     <div class="modal hidden" id="result-modal">
-      <div class="badge" id="result-mode-badge">MODE: 10 固定</div>
+      <div class="badge" id="result-mode-badge">MODE: 10 固定 / 2枚〜OK</div>
       <h1>TIME UP!</h1>
       <div class="result-grid">
         <div class="result-item">
@@ -438,7 +464,7 @@
         </div>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-primary" style="width: 100%; font-size: 17px;" id="retry-btn">同じモードでリトライ</button>
+        <button class="btn btn-primary" style="width: 100%; font-size: 17px;" id="retry-btn">同じ設定でリトライ</button>
         <button class="btn btn-secondary" style="width: 100%; font-size: 14px;" id="home-btn">スタート画面へ戻る</button>
       </div>
     </div>
@@ -447,9 +473,9 @@
   <script>
     const GAME_DURATION = 40.0;
     const GRID_SIZE = 9;
-    const MIN_TAPS_TO_CLEAR = 3; // なるべく3タップ以上で成立させる
 
     let gameMode = "ten"; // "ten" (10固定) | "fixed11to15" (11〜15のどれか1つに固定)
+    let allowTwoTap = true; // true: 2枚以上OK | false: 3枚以上必須
     let currentTarget = 10;
     let board = [];
     let selectedIndices = [];
@@ -462,38 +488,51 @@
     let lastClearTime = 0;
     let clearDurations = [];
 
-    let bestScores = {
-      ten: Number(localStorage.getItem("make10_best_ten") || localStorage.getItem("make10_best_fixed") || localStorage.getItem("make10_best") || 0),
-      fixed11to15: Number(localStorage.getItem("make10_best_fixed11to15") || 0)
-    };
-
     const gridEl = document.getElementById("grid");
     const timerEl = document.getElementById("timer");
     const scoreEl = document.getElementById("score");
     const comboEl = document.getElementById("combo");
     const targetDisplayEl = document.getElementById("target-display");
+    const rulePillEl = document.getElementById("rule-pill");
     const currentSumEl = document.getElementById("current-sum");
     const overlayEl = document.getElementById("overlay");
     const startModalEl = document.getElementById("start-modal");
     const resultModalEl = document.getElementById("result-modal");
+
     const modeTenBtn = document.getElementById("mode-ten-btn");
     const modeFixedRangeBtn = document.getElementById("mode-fixed-range-btn");
+    const twotapOnBtn = document.getElementById("twotap-on-btn");
+    const twotapOffBtn = document.getElementById("twotap-off-btn");
 
-    function updateModeUI() {
-      modeTenBtn.classList.toggle("active", gameMode === "ten");
-      modeFixedRangeBtn.classList.toggle("active", gameMode === "fixed11to15");
-      document.getElementById("best-mode-label").textContent =
-        gameMode === "ten" ? "10 固定" : "固定モード（11〜15）";
-      document.getElementById("best-score-start").textContent = bestScores[gameMode];
+    function getMinTaps() {
+      return allowTwoTap ? 2 : 3;
     }
 
-    updateModeUI();
+    function getBestStorageKey() {
+      return `make10_best_${gameMode}_${allowTwoTap ? "2tap" : "3tap"}`;
+    }
+
+    function getBestScore() {
+      return Number(localStorage.getItem(getBestStorageKey()) || 0);
+    }
+
+    function updateSettingsUI() {
+      modeTenBtn.classList.toggle("active", gameMode === "ten");
+      modeFixedRangeBtn.classList.toggle("active", gameMode === "fixed11to15");
+      twotapOnBtn.classList.toggle("active", allowTwoTap);
+      twotapOffBtn.classList.toggle("active", !allowTwoTap);
+
+      rulePillEl.textContent = allowTwoTap ? "2枚〜OK" : "3枚〜必須";
+      document.getElementById("best-score-start").textContent = getBestScore();
+    }
+
+    updateSettingsUI();
 
     function decideFixedTarget() {
       if (gameMode === "ten") {
         currentTarget = 10;
       } else {
-        // 11〜15のどれか1つをゲーム開始時に固定決定（10と重複しない）
+        // 11〜15のどれか1つをゲーム開始時に固定決定
         currentTarget = Math.floor(Math.random() * 5) + 11;
       }
       targetDisplayEl.textContent = currentTarget;
@@ -502,8 +541,8 @@
       targetDisplayEl.classList.add("pop");
     }
 
-    // 盤面に3タップ以上（または最低2タップ）で目標値になる組み合わせが存在するかチェック
-    function hasValidCombination(nums, target, minCount = MIN_TAPS_TO_CLEAR) {
+    // 盤面に指定枚数以上（2枚以上 or 3枚以上）で目標値になる組み合わせが存在するかチェック
+    function hasValidCombination(nums, target, minCount = getMinTaps()) {
       const n = nums.length;
       function dfs(idx, sum, count) {
         if (sum === target && count >= minCount) return true;
@@ -514,36 +553,48 @@
     }
 
     function randomDigit() {
-      // 3タップ以上で作りやすいように1〜6の比率をやや高めつつ、7〜9も混ぜる
+      // 3タップ以上でも作りやすいように1〜6の比率をやや高めつつ、7〜9も混ぜる
       const pool = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9];
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
     function generateValidBoard(target) {
+      const minTaps = getMinTaps();
       let candidate;
       let tries = 0;
       do {
         candidate = Array.from({ length: GRID_SIZE }, randomDigit);
         tries++;
-        if (tries > 60) {
-          return candidate;
+        if (tries > 150) {
+          // 確実に成立する3枚以上の組み合わせを強制埋め込み
+          candidate = Array.from({ length: GRID_SIZE }, () => Math.floor(Math.random() * 5) + 1);
+          const a = Math.max(1, Math.floor(target / 3));
+          const b = Math.max(1, Math.floor((target - a) / 2));
+          const c = target - a - b;
+          if (c >= 1 && c <= 9) {
+            candidate[0] = a;
+            candidate[1] = b;
+            candidate[2] = c;
+          }
+          break;
         }
-      } while (!hasValidCombination(candidate, target, MIN_TAPS_TO_CLEAR));
+      } while (!hasValidCombination(candidate, target, minTaps));
       return candidate;
     }
 
     function refillSelectedTiles(target) {
+      const minTaps = getMinTaps();
       let attempts = 0;
       do {
         selectedIndices.forEach(idx => {
           board[idx] = randomDigit();
         });
         attempts++;
-        if (attempts > 40) {
+        if (attempts > 50) {
           board = generateValidBoard(target);
           break;
         }
-      } while (!hasValidCombination(board, target, MIN_TAPS_TO_CLEAR));
+      } while (!hasValidCombination(board, target, minTaps));
     }
 
     function renderGrid() {
@@ -566,12 +617,19 @@
 
     function updateSumDisplay() {
       const sum = selectedIndices.reduce((acc, idx) => acc + board[idx], 0);
-      currentSumEl.textContent = `合計: ${sum}`;
+      const minTaps = getMinTaps();
       currentSumEl.className = "current-sum";
-      if (sum > currentTarget) {
-        currentSumEl.classList.add("over");
-      } else if (sum === currentTarget && selectedIndices.length >= 2) {
-        currentSumEl.classList.add("match");
+
+      if (sum === currentTarget && selectedIndices.length < minTaps) {
+        currentSumEl.textContent = `合計: ${sum} (あと1枚)`;
+        currentSumEl.classList.add("need-more");
+      } else {
+        currentSumEl.textContent = `合計: ${sum}`;
+        if (sum > currentTarget) {
+          currentSumEl.classList.add("over");
+        } else if (sum === currentTarget && selectedIndices.length >= minTaps) {
+          currentSumEl.classList.add("match");
+        }
       }
     }
 
@@ -587,8 +645,9 @@
 
       selectedIndices.push(idx);
       const sum = selectedIndices.reduce((acc, i) => acc + board[i], 0);
+      const minTaps = getMinTaps();
 
-      if (sum === currentTarget && selectedIndices.length >= 2) {
+      if (sum === currentTarget && selectedIndices.length >= minTaps) {
         const now = performance.now();
         clearDurations.push((now - lastClearTime) / 1000);
         lastClearTime = now;
@@ -624,6 +683,7 @@
           renderGrid();
         }, 220);
       } else {
+        // 合計が目標と同じだが枚数不足（2枚で合計達成＆ツータップ無効時）や、まだ目標未満の場合
         renderGrid();
       }
     }
@@ -643,6 +703,7 @@
       scoreEl.textContent = "0";
       comboEl.textContent = "0";
       timerEl.textContent = timeLeft.toFixed(1);
+      rulePillEl.textContent = allowTwoTap ? "2枚〜OK" : "3枚〜必須";
 
       overlayEl.classList.add("hidden");
       renderGrid();
@@ -662,20 +723,23 @@
       isPlaying = false;
       clearInterval(timerInterval);
 
-      if (score > bestScores[gameMode]) {
-        bestScores[gameMode] = score;
-        localStorage.setItem(`make10_best_${gameMode}`, score);
+      const prevBest = getBestScore();
+      const newBest = Math.max(prevBest, score);
+      if (score > prevBest) {
+        localStorage.setItem(getBestStorageKey(), newBest);
       }
-      updateModeUI();
+      updateSettingsUI();
 
       const avgSpeed = clearDurations.length > 0
         ? (clearDurations.reduce((a, b) => a + b, 0) / clearDurations.length).toFixed(2) + " 秒"
         : "- 秒";
 
-      document.getElementById("result-mode-badge").textContent =
-        `MODE: ${gameMode === "ten" ? "10 固定" : `固定モード（${currentTarget}固定）`}`;
+      const modeText = gameMode === "ten" ? "10 固定" : `固定モード（${currentTarget}固定）`;
+      const tapText = allowTwoTap ? "2枚〜OK" : "3枚〜必須";
+      document.getElementById("result-mode-badge").textContent = `${modeText} / ${tapText}`;
+
       document.getElementById("res-score").textContent = score;
-      document.getElementById("res-best").textContent = bestScores[gameMode];
+      document.getElementById("res-best").textContent = newBest;
       document.getElementById("res-clears").textContent = `${clearCount} 回`;
       document.getElementById("res-speed").textContent = avgSpeed;
 
@@ -687,7 +751,7 @@
     function showStartScreen() {
       isPlaying = false;
       clearInterval(timerInterval);
-      updateModeUI();
+      updateSettingsUI();
       resultModalEl.classList.add("hidden");
       startModalEl.classList.remove("hidden");
       overlayEl.classList.remove("hidden");
@@ -695,12 +759,22 @@
 
     modeTenBtn.addEventListener("click", () => {
       gameMode = "ten";
-      updateModeUI();
+      updateSettingsUI();
     });
 
     modeFixedRangeBtn.addEventListener("click", () => {
       gameMode = "fixed11to15";
-      updateModeUI();
+      updateSettingsUI();
+    });
+
+    twotapOnBtn.addEventListener("click", () => {
+      allowTwoTap = true;
+      updateSettingsUI();
+    });
+
+    twotapOffBtn.addEventListener("click", () => {
+      allowTwoTap = false;
+      updateSettingsUI();
     });
 
     document.getElementById("start-btn").addEventListener("click", startGame);
