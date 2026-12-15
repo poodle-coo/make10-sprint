@@ -404,7 +404,7 @@
         </button>
         <button type="button" class="mode-btn" id="mode-fixed-range-btn">
           <span class="mode-title">固定モード</span>
-          <span class="mode-desc">10〜15から固定決定</span>
+          <span class="mode-desc">11〜15から固定決定</span>
         </button>
       </div>
 
@@ -449,7 +449,7 @@
     const GRID_SIZE = 9;
     const MIN_TAPS_TO_CLEAR = 3; // なるべく3タップ以上で成立させる
 
-    let gameMode = "ten"; // "ten" (10固定) | "fixed10to15" (10〜15のどれか1つに固定)
+    let gameMode = "ten"; // "ten" (10固定) | "fixed11to15" (11〜15のどれか1つに固定)
     let currentTarget = 10;
     let board = [];
     let selectedIndices = [];
@@ -464,7 +464,7 @@
 
     let bestScores = {
       ten: Number(localStorage.getItem("make10_best_ten") || localStorage.getItem("make10_best_fixed") || localStorage.getItem("make10_best") || 0),
-      fixed10to15: Number(localStorage.getItem("make10_best_fixed10to15") || localStorage.getItem("make10_best_random") || 0)
+      fixed11to15: Number(localStorage.getItem("make10_best_fixed11to15") || 0)
     };
 
     const gridEl = document.getElementById("grid");
@@ -479,18 +479,11 @@
     const modeTenBtn = document.getElementById("mode-ten-btn");
     const modeFixedRangeBtn = document.getElementById("mode-fixed-range-btn");
 
-    function getModeLabel(mode, target = currentTarget) {
-      if (mode === "ten") return "10 固定";
-      return isPlaying || resultModalEl && !resultModalEl.classList.contains("hidden")
-        ? `固定モード（${target}固定）`
-        : "固定モード（10〜15）";
-    }
-
     function updateModeUI() {
       modeTenBtn.classList.toggle("active", gameMode === "ten");
-      modeFixedRangeBtn.classList.toggle("active", gameMode === "fixed10to15");
+      modeFixedRangeBtn.classList.toggle("active", gameMode === "fixed11to15");
       document.getElementById("best-mode-label").textContent =
-        gameMode === "ten" ? "10 固定" : "固定モード（10〜15）";
+        gameMode === "ten" ? "10 固定" : "固定モード（11〜15）";
       document.getElementById("best-score-start").textContent = bestScores[gameMode];
     }
 
@@ -500,8 +493,8 @@
       if (gameMode === "ten") {
         currentTarget = 10;
       } else {
-        // 10〜15のどれか1つをゲーム開始時に固定決定
-        currentTarget = Math.floor(Math.random() * 6) + 10;
+        // 11〜15のどれか1つをゲーム開始時に固定決定（10と重複しない）
+        currentTarget = Math.floor(Math.random() * 5) + 11;
       }
       targetDisplayEl.textContent = currentTarget;
       targetDisplayEl.classList.remove("pop");
@@ -533,7 +526,6 @@
         candidate = Array.from({ length: GRID_SIZE }, randomDigit);
         tries++;
         if (tries > 60) {
-          // 万が一3タップ以上の解が見つかりにくい盤面が続いた場合は2タップ以上を許容
           return candidate;
         }
       } while (!hasValidCombination(candidate, target, MIN_TAPS_TO_CLEAR));
@@ -603,7 +595,6 @@
 
         combo++;
         clearCount++;
-        // 3タップ以上達成でボーナスを加算
         const tapBonus = selectedIndices.length >= 3 ? (selectedIndices.length - 2) * 60 : 0;
         const comboBonus = combo * 25;
         score += 120 + tapBonus + comboBonus;
@@ -616,7 +607,6 @@
         updateSumDisplay();
 
         setTimeout(() => {
-          // 目標値は固定のまま、消したマスだけ補充
           refillSelectedTiles(currentTarget);
           selectedIndices = [];
           renderGrid();
@@ -709,7 +699,7 @@
     });
 
     modeFixedRangeBtn.addEventListener("click", () => {
-      gameMode = "fixed10to15";
+      gameMode = "fixed11to15";
       updateModeUI();
     });
 
